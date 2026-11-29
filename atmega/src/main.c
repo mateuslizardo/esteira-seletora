@@ -5,6 +5,9 @@
 #include "include/uart.h"
 #include "include/sorter.h"
 #include "include/protocol.h"
+#include "include/twi.h"
+#include "include/lcd.h"
+#include "include/encoder.h"
 
 int main(void)
 {
@@ -16,6 +19,8 @@ int main(void)
     adc_init();
     uart_init(115200);
     sorter_init();
+    lcd_init();
+    encoder_init();
     pid_init(&pid, 1.0f, 0.1f, 0.0f);
     sei();
 
