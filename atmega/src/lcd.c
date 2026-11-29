@@ -19,6 +19,7 @@ static void lcd_pulso_enable(uint8_t dados)
 
 static void lcd_escrever_nibble(uint8_t nibble, uint8_t rs)
 {
+    /* O expansor I2C envia os dados ao LCD em duas metades de 4 bits. */
     uint8_t dados = (nibble << 4) & 0xF0;
     if (rs) {
         dados |= LCD_RS;

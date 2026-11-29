@@ -4,6 +4,7 @@
 
 void adc_init(void)
 {
+    /* Usa AVcc como referencia e prescaler 128 para o ADC. */
     ADMUX = (1 << REFS0);
     ADCSRA = (1 << ADEN);
     ADCSRA |= (1 << ADPS2) | (1 << ADPS1) | (1 << ADPS0);
@@ -29,6 +30,7 @@ uint16_t adc_ler_ldr(void)
     uint32_t soma = 0;
     uint8_t i;
 
+    /* A media de varias leituras reduz ruido na classificacao das pecas. */
     for (i = 0; i < ADC_AMOSTRAS; i++) {
         soma += adc_ler(ADC_LDR_CHANNEL);
     }

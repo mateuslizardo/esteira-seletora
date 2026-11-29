@@ -1,6 +1,7 @@
 #include "uart_link.h"
 
 bool uart_parse_telemetria(const String &linha, Telemetria &dados) {
+  // A linha serial usa T seguido por doze campos separados por virgula.
   if (!linha.startsWith("T,")) {
     return false;
   }

@@ -86,6 +86,7 @@
     async function atualizarTelemetria() {
       try {
         salvarConfiguracao();
+        // A API do Node-RED fornece o estado atual do equipamento.
         const resposta = await fetch(campo('nodeRedUrl').value.replace(/\/$/, '') + '/api/telemetria', {
           cache: 'no-store'
         });
@@ -100,6 +101,7 @@
       evento.preventDefault();
       salvarConfiguracao();
       try {
+        // Envia apenas os tres ganhos PID; o Node-RED encaminha o ajuste via MQTT.
         const resposta = await fetch(campo('nodeRedUrl').value.replace(/\/$/, '') + '/api/ajuste', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},

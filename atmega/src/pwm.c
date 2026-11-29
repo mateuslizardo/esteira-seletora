@@ -49,6 +49,7 @@ void pwm_motor_set(float saida)
 {
     int32_t valor;
 
+    /* O sinal define o sentido da ponte H; o modulo define o duty cycle. */
     if (saida < 0) {
         PORTD &= ~PWM_MOTOR_DIRECAO_1;
         PORTD |= PWM_MOTOR_DIRECAO_2;
@@ -77,6 +78,7 @@ void pwm_servo_set(uint8_t angulo)
         angulo = 180;
     }
 
+    /* Converte o angulo em pulso de 1-2 ms dentro do periodo de 20 ms. */
     pulso_us = SERVO_MIN_US;
     pulso_us += ((uint32_t)angulo * (SERVO_MAX_US - SERVO_MIN_US)) / 180U;
 

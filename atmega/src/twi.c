@@ -11,6 +11,7 @@ void twi_init(void)
 
 uint8_t twi_escrever(uint8_t endereco, uint8_t dado)
 {
+    /* Envia START, endereco com bit de escrita e um byte ao dispositivo I2C. */
     TWCR = (1 << TWINT) | (1 << TWSTA) | (1 << TWEN);
     while (!(TWCR & (1 << TWINT))) {
     }

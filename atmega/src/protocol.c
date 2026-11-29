@@ -35,6 +35,7 @@ void protocol_envia(const pid_ctrl_t *pid, float rpm, float setpoint)
 {
     char numero[12];
 
+    /* Formato T: LDR, RPM, setpoint, erro, P, I, D, Kp, Ki, Kd, brancas, pretas. */
     uart_print("T,");
     protocol_enviar_float((float)adc_ler_ldr());
     uart_putchar(',');
@@ -90,6 +91,7 @@ void protocol_recebe(pid_ctrl_t *pid)
                     campo++;
                 }
 
+                /* Comando de ajuste recebido: SET,Kp,Ki,Kd. */
                 if (strcmp(campos[0], "SET") == 0 && campo == 4) {
                     pid_set_constantes(
                         pid,
@@ -105,6 +107,7 @@ void protocol_recebe(pid_ctrl_t *pid)
             linha_recebida[linha_indice] = (char)caractere;
             linha_indice++;
         } else {
+            /* Descarta linhas que excedem o buffer; a proxima linha recomeça limpa. */
             linha_indice = 0;
         }
     }
