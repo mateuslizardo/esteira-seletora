@@ -1,0 +1,53 @@
+#ifndef CONFIG_H
+#define CONFIG_H
+
+#include <stdint.h>
+
+#ifndef F_CPU
+#define F_CPU 16000000UL
+#endif
+
+/* Pinos de sensores e LED */
+#define CONFIG_PIN_LM393_D2 PD2
+#define CONFIG_PIN_RPM_D3 PD3
+#define CONFIG_PIN_LDR_A0 0U
+#define CONFIG_PIN_LED_D12 PB4
+
+/* Encoder rotativo */
+#define CONFIG_PIN_ENCODER_D6 PD6
+#define CONFIG_PIN_ENCODER_D7 PD7
+#define CONFIG_PIN_ENCODER_D8 PD8
+
+/* LCD I2C */
+#define CONFIG_PIN_LCD_SDA PC4
+#define CONFIG_PIN_LCD_SCL PC5
+
+/* Motor DC e ponte H L298N */
+#define CONFIG_PIN_MOTOR_PWM_D11 PB3
+#define CONFIG_PIN_MOTOR_D4 PD4
+#define CONFIG_PIN_MOTOR_D5 PD5
+
+/* Servo */
+#define CONFIG_PIN_SERVO_D9 PB1
+
+/* UART */
+#define CONFIG_UART_BAUD 115200UL
+
+/* Períodos */
+#define CONFIG_TIMER_TICK_MS 1U
+#define CONFIG_PID_PERIODO_MS 50U
+#define CONFIG_TELEMETRIA_PERIODO_MS 200U
+
+/* PID */
+#define CONFIG_PID_KP_INICIAL 1.0f
+#define CONFIG_PID_KI_INICIAL 0.1f
+#define CONFIG_PID_KD_INICIAL 0.0f
+#define CONFIG_PID_SAIDA_MIN -255.0f
+#define CONFIG_PID_SAIDA_MAX 255.0f
+
+/* Triagem */
+#define CONFIG_SORTER_LIMIAR_LDR 512U
+#define CONFIG_SORTER_DELAY_MS 100U
+#define CONFIG_SORTER_DURACAO_SERVO_MS 500U
+
+#endif

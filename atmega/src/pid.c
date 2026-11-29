@@ -1,24 +1,61 @@
-#include "include/pid.h"
+#include "../include/pid.h"
 
-typedef struct {
-    float kp, ki, kd;
-    float integral, medida_ant, erro;
-    float p, i, d;                 /* termos separados, enviados à GUI */
-    float saida_min, saida_max;
-} pid_ctrl_t;
+void pid_init(pid_ctrl_t *c, float kp, float ki, float kd)
+{
+    c->saida_min = -255.0f;
+    c->saida_max = 255.0f;
+    pid_reset(c);
+    pid_set_constantes(c, kp, ki, kd);
+}
+
+void pid_reset(pid_ctrl_t *c)
+{
+    c->integral = 0.0f;
+    c->medida_ant = 0.0f;
+    c->erro = 0.0f;
+    c->p = 0.0f;
+    c->i = 0.0f;
+    c->d = 0.0f;
+}
+
+void pid_set_constantes(pid_ctrl_t *c, float kp, float ki, float kd)
+{
+    c->kp = kp;
+    c->ki = ki;
+    c->kd = kd;
+}
 
 float pid_atualiza(pid_ctrl_t *c, float setpoint, float medida, float dt)
 {
-    float erro = setpoint - medida;
+    float erro;
+    float saida;
+
+    if (dt <= 0.0f) {
+        dt = 0.001f;
+    }
+
+    erro = setpoint - medida;
     c->erro = erro;
+
     c->p = c->kp * erro;
     c->integral += erro * dt;
     c->i = c->ki * c->integral;
-    c->d = -c->kd * (medida - c->medida_ant) / dt;   /* derivada sobre a medição */
+    c->d = -c->kd * (medida - c->medida_ant) / dt;
     c->medida_ant = medida;
 
-    float saida = c->p + c->i + c->d;
-    if (saida > c->saida_max) { saida = c->saida_max; c->integral -= erro * dt; }
-    if (saida < c->saida_min) { saida = c->saida_min; c->integral -= erro * dt; }
+    saida = c->p + c->i + c->d;
+
+    if (saida > c->saida_max) {
+        saida = c->saida_max;
+    } else if (saida < c->saida_min) {
+        saida = c->saida_min;
+    }
+
+    if ((saida == c->saida_max && erro > 0.0f) ||
+        (saida == c->saida_min && erro < 0.0f)) {
+        c->integral -= erro * dt;
+        c->i = c->ki * c->integral;
+    }
+
     return saida;
 }
