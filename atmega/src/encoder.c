@@ -16,6 +16,7 @@ static uint8_t editando = 0;
 
 static uint8_t encoder_le_botao(void)
 {
+    /* O botao usa pull-up interno e fica ativo em nivel baixo. */
     return !(PIND & (1 << ENCODER_SW));
 }
 
@@ -59,6 +60,7 @@ void encoder_menu(pid_ctrl_t *pid)
     static uint8_t botao_anterior = 0;
     static uint16_t contador_atualizacao = 0;
 
+    /* Copia e zera os eventos da ISR sem perder atualizacoes concorrentes. */
     cli();
     passo = movimento;
     movimento = 0;
@@ -67,6 +69,7 @@ void encoder_menu(pid_ctrl_t *pid)
     sei();
 
     if (botao && !botao_anterior) {
+        /* Um clique alterna entre selecionar o parametro e edita-lo. */
         editando = !editando;
         if (!editando) {
             contador_atualizacao = 0;
@@ -107,6 +110,7 @@ ISR(PCINT2_vect)
     uint8_t estado = ((PIND >> ENCODER_A) & 0x01) |
                      (((PIND >> ENCODER_B) & 0x01) << 1);
 
+    /* Decodifica a sequencia Gray do encoder para obter o sentido do giro. */
     if (estado != estado_anterior) {
         if ((estado_anterior == 0 && estado == 1) ||
             (estado_anterior == 1 && estado == 3) ||

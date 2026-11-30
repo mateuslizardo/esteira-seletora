@@ -50,6 +50,7 @@ void sorter_atualiza(void)
     peca_detectada = 0;
     SREG = sreg;
 
+    /* A ISR apenas sinaliza a deteccao; a maquina de estados faz o restante aqui. */
     if (sorter_estado == SORTER_ESTADO_ESPERANDO && flag_peca) {
         PORTB |= (1 << SORTER_LED_BRANCO);
         sorter_estado = SORTER_ESTADO_LENDO_LDR;
@@ -62,6 +63,7 @@ void sorter_atualiza(void)
         if ((tempo_atual - sorter_tempo_inicio) >= SORTER_DELAY_MS) {
             leitura_ldr = adc_ler_ldr();
 
+            /* Leitura acima do limiar identifica a peca como branca. */
             if (leitura_ldr >= limiar_ldr) {
                 pwm_servo_set(45);
                 quantidade_brancas++;

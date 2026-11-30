@@ -6,6 +6,7 @@ void uart_init(uint32_t baud)
 {
     uint16_t ubrr;
 
+    /* UART assincrona em 8 bits, sem paridade e com 1 stop bit (8N1). */
     ubrr = (uint16_t)((F_CPU / 16UL / baud) - 1UL);
 
     UBRR0H = (uint8_t)(ubrr >> 8);

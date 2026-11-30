@@ -30,6 +30,7 @@ void conectarWiFi() {
 }
 
 void aoReceberMqtt(char *topico, byte *dados, unsigned int tamanho) {
+  // Apenas o topico de ajuste altera o PID do ATmega.
   if (strcmp(topico, MQTT_TOPICO_AJUSTE) != 0) {
     return;
   }
@@ -51,6 +52,7 @@ void aoReceberMqtt(char *topico, byte *dados, unsigned int tamanho) {
   float ki = ajuste["ki"] | telemetria.ki;
   float kd = ajuste["kd"] | telemetria.kd;
 
+  // Mantem o formato de comando esperado pelo firmware AVR.
   AtmegaSerial.printf("SET,%.3f,%.3f,%.3f\n", kp, ki, kd);
   Serial.printf("Ajuste enviado ao ATmega: kp=%.3f ki=%.3f kd=%.3f\n", kp, ki, kd);
 }
@@ -79,6 +81,7 @@ void conectarMqtt() {
 }
 
 void publicarTelemetria() {
+  // Converte a estrutura recebida pela UART para o JSON publicado no MQTT.
   StaticJsonDocument<512> json;
   json["ldr"] = telemetria.ldr;
   json["rpm"] = telemetria.rpm;
@@ -126,6 +129,7 @@ void loop() {
     mqtt.loop();
   }
 
+  // Cada linha valida recebida do ATmega atualiza a ultima telemetria publicada.
   if (AtmegaSerial.available()) {
     String linha = AtmegaSerial.readStringUntil('\n');
     if (uart_parse_telemetria(linha, telemetria)) {

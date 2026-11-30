@@ -40,6 +40,7 @@ float pid_atualiza(pid_ctrl_t *c, float setpoint, float medida, float dt)
     c->p = c->kp * erro;
     c->integral += erro * dt;
     c->i = c->ki * c->integral;
+    /* Derivar a medida evita um salto derivativo quando o setpoint muda. */
     c->d = -c->kd * (medida - c->medida_ant) / dt;
     c->medida_ant = medida;
 
@@ -51,6 +52,7 @@ float pid_atualiza(pid_ctrl_t *c, float setpoint, float medida, float dt)
         saida = c->saida_min;
     }
 
+    /* Evita acumular integral quando ela empurra a saida contra o limite. */
     if ((saida == c->saida_max && erro > 0.0f) ||
         (saida == c->saida_min && erro < 0.0f)) {
         c->integral -= erro * dt;

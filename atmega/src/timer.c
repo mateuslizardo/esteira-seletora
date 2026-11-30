@@ -14,6 +14,7 @@ static volatile uint32_t millis_contador = 0;
 
 void timer_init(void)
 {
+    /* Timer0 em CTC gera uma interrupcao a cada 1 ms com F_CPU de 16 MHz. */
     TCCR0A = 0;
     TCCR0B = 0;
     TCNT0 = 0;
@@ -28,6 +29,7 @@ uint32_t timer_millis(void)
 {
     uint32_t valor;
 
+    /* A leitura de 32 bits precisa ser atomica em um AVR de 8 bits. */
     uint8_t sreg = SREG;
     cli();
     valor = millis_contador;
@@ -43,6 +45,7 @@ ISR(TIMER0_COMPA_vect)
 
     millis_contador++;
 
+    /* As flags desacoplam os periodos das tarefas do loop principal. */
     contador_pid++;
     if (contador_pid >= PID_PERIODO_MS) {
         contador_pid = 0;
