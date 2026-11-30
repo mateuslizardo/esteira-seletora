@@ -1,11 +1,12 @@
-#include <WiFi.h>
+#include <ESP8266WiFi.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
+#include <SoftwareSerial.h>
 
 #include "config.h"
 #include "uart_link.h"
 
-HardwareSerial AtmegaSerial(2);
+SoftwareSerial AtmegaSerial(UART_RX_PIN, UART_TX_PIN);
 WiFiClient wifiCliente;
 PubSubClient mqtt(wifiCliente);
 Telemetria telemetria;
@@ -53,7 +54,12 @@ void aoReceberMqtt(char *topico, byte *dados, unsigned int tamanho) {
   float kd = ajuste["kd"] | telemetria.kd;
 
   // Mantem o formato de comando esperado pelo firmware AVR.
-  AtmegaSerial.printf("SET,%.3f,%.3f,%.3f\n", kp, ki, kd);
+  AtmegaSerial.print("SET,");
+  AtmegaSerial.print(kp, 3);
+  AtmegaSerial.print(',');
+  AtmegaSerial.print(ki, 3);
+  AtmegaSerial.print(',');
+  AtmegaSerial.println(kd, 3);
   Serial.printf("Ajuste enviado ao ATmega: kp=%.3f ki=%.3f kd=%.3f\n", kp, ki, kd);
 }
 
@@ -104,7 +110,8 @@ void publicarTelemetria() {
 
 void setup() {
   Serial.begin(115200);
-  AtmegaSerial.begin(UART_BAUD, SERIAL_8N1, UART_RX_PIN, UART_TX_PIN);
+  AtmegaSerial.begin(UART_BAUD);
+  AtmegaSerial.setTimeout(100);
 
   memset(&telemetria, 0, sizeof(telemetria));
 

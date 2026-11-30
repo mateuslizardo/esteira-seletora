@@ -8,6 +8,7 @@
 #include "include/twi.h"
 #include "include/lcd.h"
 #include "include/encoder.h"
+#include "include/config.h"
 
 int main(void)
 {
@@ -17,7 +18,7 @@ int main(void)
     timer_init();      /* Timer0, tick de 1 ms */
     pwm_init();        /* Timer2 (motor) e Timer1 (servo) */
     adc_init();
-    uart_init(115200);
+    uart_init(CONFIG_UART_BAUD);
     sorter_init();
     lcd_init();
     encoder_init();
@@ -34,7 +35,7 @@ int main(void)
             flag_telemetria = 0;
             protocol_envia(&pid, rpm, setpoint);
         }
-        protocol_recebe(&pid);                /* trata SET,kp,ki,kd vindo do ESP32 */
+        protocol_recebe(&pid);                /* trata SET,kp,ki,kd vindo do ESP8266 */
         encoder_menu(&pid);                   /* LCD e encoder */
         sorter_atualiza();                    /* INT0 + LDR + servo */
     }

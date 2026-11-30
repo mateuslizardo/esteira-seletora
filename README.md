@@ -1,6 +1,6 @@
 # Esteira Seletora
 
-Projeto de uma esteira seletora com controle de velocidade por PID e separação de peças por leitura de luminosidade. O firmware do ATmega controla motor, sensores, servo e interface local; um ESP32 conecta o equipamento a um broker MQTT. O dashboard web apresenta a telemetria e envia ajustes do PID por meio de uma API Node-RED.
+Projeto de uma esteira seletora com controle de velocidade por PID e separação de peças por leitura de luminosidade. O firmware do ATmega controla motor, sensores, servo e interface local; um ESP8266 conecta o equipamento a um broker MQTT. O dashboard web apresenta a telemetria e envia ajustes do PID por meio de uma API Node-RED.
 
 ## Arquitetura
 
@@ -11,7 +11,7 @@ Sensor de presença, LDR, encoder e LCD
              ATmega (AVR)
                   │ UART
                   ▼
-                ESP32 ─── Wi-Fi ─── Broker MQTT
+               ESP8266 ─── Wi-Fi ─── Broker MQTT
                                        │
                                 Node-RED (externo)
                                        │ HTTP
@@ -24,15 +24,15 @@ O Node-RED e o broker MQTT fazem parte da implantação e não estão incluídos
 ## Estrutura do repositório
 
 - `atmega/src` e `atmega/include`: firmware AVR para leitura dos sensores, controle PID, PWM, triagem, LCD, encoder e protocolo UART.
-- `esp32/esteira_esp32`: firmware Arduino para conexão Wi-Fi/MQTT e comunicação UART com o ATmega.
-- `esp32/esteira_esp32/config.example.h`: modelo de configuração de rede, broker, tópicos e pinos UART.
+- `esp8266/esteira_esp8266`: firmware Arduino para conexão Wi-Fi/MQTT e comunicação serial com o ATmega.
+- `esp8266/esteira_esp8266/config.example.h`: modelo de configuração de rede, broker, tópicos e pinos seriais.
 - `cloud/dashboard/index.html`: interface web de telemetria e ajuste dos parâmetros PID.
 
 ## Requisitos
 
 - Um microcontrolador AVR compatível com os periféricos usados pelo firmware e clock de 16 MHz (valor padrão em `atmega/include/config.h`).
-- ESP32 com suporte à Arduino framework.
-- Arduino IDE ou PlatformIO para compilar e gravar o firmware do ESP32.
+- Placa ESP8266 (por exemplo, NodeMCU ESP-12E) com suporte ao Arduino framework.
+- Arduino IDE ou PlatformIO com o core ESP8266 para compilar e gravar o firmware.
 - Bibliotecas Arduino `PubSubClient` e `ArduinoJson` (API 6, usada pelo código).
 - Broker MQTT e Node-RED configurados para encaminhar os tópicos e disponibilizar os endpoints descritos abaixo.
 
@@ -40,11 +40,11 @@ O repositório não inclui projeto de build para o firmware AVR nem especifica o
 
 ## Configuração e execução
 
-### ESP32
+### ESP8266
 
-1. Copie `esp32/esteira_esp32/config.example.h` para `esp32/esteira_esp32/config.h`.
-2. Preencha SSID e senha do Wi-Fi e os dados do broker MQTT. Se necessário, ajuste tópicos e pinos UART.
-3. Abra `esp32/esteira_esp32/esteira_esp32.ino` na Arduino IDE, instale as bibliotecas listadas acima e selecione a placa ESP32 correta.
+1. Copie `esp8266/esteira_esp8266/config.example.h` para `esp8266/esteira_esp8266/config.h`.
+2. Preencha SSID e senha do Wi-Fi e os dados do broker MQTT. Se necessário, ajuste tópicos e pinos seriais.
+3. Abra `esp8266/esteira_esp8266/esteira_esp8266.ino` na Arduino IDE, instale as bibliotecas listadas acima e selecione a placa ESP8266 correta.
 4. Compile e grave o programa.
 
 Não versionar credenciais reais; mantenha os dados de cada instalação apenas no `config.h` local.
@@ -55,9 +55,9 @@ Compile os arquivos em `atmega/src` junto com os cabeçalhos de `atmega/include`
 
 ### Comunicação e integração
 
-Configure uma UART entre as placas em 115200 baud: TX de cada placa deve ir ao RX da outra e ambas devem compartilhar o GND. Como o ESP32 usa lógica de 3,3 V, proteja o pino RX do ESP32 do sinal de 5 V do ATmega com conversor de nível apropriado.
+Configure a serial entre as placas em 9600 baud e compartilhe o GND. No NodeMCU ESP-12E, o exemplo usa GPIO14 (D5) como RX e GPIO12 (D6) como TX; conecte o TX do ESP8266 ao RX do ATmega e vice-versa. O ESP8266 usa lógica de 3,3 V: proteja seu pino RX do sinal de 5 V do ATmega com conversor de nível apropriado. Esses pinos e a velocidade podem ser alterados em `config.h`, mas devem corresponder nos dois firmwares.
 
-O firmware do ESP32 publica a telemetria em `esteira/telemetria` e recebe ajustes em `esteira/ajuste` por padrão. O Node-RED deve conectar esses tópicos à API HTTP consumida pelo dashboard:
+O firmware do ESP8266 publica a telemetria em `esteira/telemetria` e recebe ajustes em `esteira/ajuste` por padrão. O Node-RED deve conectar esses tópicos à API HTTP consumida pelo dashboard:
 
 - `GET /api/telemetria`: retorna um objeto JSON com `ldr`, `rpm`, `setpoint`, `erro`, `p`, `i`, `d`, `kp`, `ki`, `kd`, `brancas` e `pretas`.
 - `POST /api/ajuste`: recebe um objeto JSON com `kp`, `ki` e `kd` e encaminha os valores ao tópico MQTT de ajuste.
@@ -70,7 +70,7 @@ Para abrir a interface, sirva `cloud/dashboard/index.html` por um servidor web o
 
 - O ATmega executa o controle PID do motor e envia telemetria pela UART.
 - O sensor de presença inicia a leitura do LDR; a peça é classificada pelo limiar configurado e desviada pelo servo.
-- O ESP32 traduz a telemetria UART para JSON e publica via MQTT. Ajustes recebidos por MQTT são enviados ao ATmega pela UART.
+- O ESP8266 traduz a telemetria serial para JSON e publica via MQTT. Ajustes recebidos por MQTT são enviados ao ATmega pela serial.
 - O dashboard consulta a telemetria a cada 500 ms e envia os parâmetros PID para o Node-RED.
 
 Valores de pinos, limiar do LDR, temporizações e parâmetros iniciais estão nos arquivos de configuração e módulos do firmware.

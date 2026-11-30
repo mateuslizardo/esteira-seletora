@@ -31,7 +31,7 @@
 #define CONFIG_PIN_SERVO_D9 PB1
 
 /* UART */
-#define CONFIG_UART_BAUD 115200UL
+#define CONFIG_UART_BAUD 9600UL
 
 /* Períodos */
 #define CONFIG_TIMER_TICK_MS 1U
