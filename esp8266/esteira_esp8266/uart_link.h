@@ -18,6 +18,7 @@ struct Telemetria {
   uint16_t pretas;
 };
 
+/* Interpreta uma linha de telemetria T,... e preenche os campos de dados. */
 bool uart_parse_telemetria(const String &linha, Telemetria &dados);
 
 #endif
