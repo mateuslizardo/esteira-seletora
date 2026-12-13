@@ -52,15 +52,19 @@ void aoReceberMqtt(char *topico, byte *dados, unsigned int tamanho) {
   float kp = ajuste["kp"] | telemetria.kp;
   float ki = ajuste["ki"] | telemetria.ki;
   float kd = ajuste["kd"] | telemetria.kd;
+  float setpoint = ajuste["setpoint"] | telemetria.setpoint;
 
-  // Mantem o formato de comando esperado pelo firmware AVR.
+  // Mantem compatibilidade com os ajustes de PID e encaminha tambem a velocidade desejada.
   AtmegaSerial.print("SET,");
   AtmegaSerial.print(kp, 3);
   AtmegaSerial.print(',');
   AtmegaSerial.print(ki, 3);
   AtmegaSerial.print(',');
-  AtmegaSerial.println(kd, 3);
-  Serial.printf("Ajuste enviado ao ATmega: kp=%.3f ki=%.3f kd=%.3f\n", kp, ki, kd);
+  AtmegaSerial.print(kd, 3);
+  AtmegaSerial.print(',');
+  AtmegaSerial.println(setpoint, 3);
+  Serial.printf("Ajuste enviado ao ATmega: kp=%.3f ki=%.3f kd=%.3f setpoint=%.3f\n",
+                kp, ki, kd, setpoint);
 }
 
 void conectarMqtt() {
@@ -89,7 +93,7 @@ void conectarMqtt() {
 void publicarTelemetria() {
   // Converte a estrutura recebida pela UART para o JSON publicado no MQTT.
   StaticJsonDocument<512> json;
-  json["ldr"] = telemetria.ldr;
+  json["presenca"] = telemetria.presenca;
   json["rpm"] = telemetria.rpm;
   json["setpoint"] = telemetria.setpoint;
   json["erro"] = telemetria.erro;
@@ -99,8 +103,7 @@ void publicarTelemetria() {
   json["kp"] = telemetria.kp;
   json["ki"] = telemetria.ki;
   json["kd"] = telemetria.kd;
-  json["brancas"] = telemetria.brancas;
-  json["pretas"] = telemetria.pretas;
+  json["pecas"] = telemetria.pecas;
 
   String mensagem;
   serializeJson(json, mensagem);

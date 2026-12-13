@@ -3,22 +3,17 @@
 
 #include "../include/encoder.h"
 #include "../include/lcd.h"
+#include "../include/config.h"
 
-#define ENCODER_A PD6
-#define ENCODER_B PD7
-#define ENCODER_SW PD8
+#define ENCODER_A CONFIG_PIN_ENCODER_D6
+#define ENCODER_B CONFIG_PIN_ENCODER_D7
+#define ENCODER_SW CONFIG_PIN_ENCODER_D8
 
 static volatile int8_t movimento = 0;
 static volatile uint8_t botao_pressionado = 0;
 static uint8_t estado_anterior = 0;
 static uint8_t item_selecionado = 0;
 static uint8_t editando = 0;
-
-static uint8_t encoder_le_botao(void)
-{
-    /* O botao usa pull-up interno e fica ativo em nivel baixo. */
-    return !(PIND & (1 << ENCODER_SW));
-}
 
 static void encoder_exibir_menu(pid_ctrl_t *pid)
 {
@@ -43,11 +38,15 @@ static void encoder_exibir_menu(pid_ctrl_t *pid)
 
 void encoder_init(void)
 {
-    DDRD &= ~((1 << ENCODER_A) | (1 << ENCODER_B) | (1 << ENCODER_SW));
-    PORTD |= (1 << ENCODER_A) | (1 << ENCODER_B) | (1 << ENCODER_SW);
+    DDRD &= ~((1 << ENCODER_A) | (1 << ENCODER_B));
+    PORTD |= (1 << ENCODER_A) | (1 << ENCODER_B);
+    DDRB &= ~(1 << ENCODER_SW);
+    PORTB |= (1 << ENCODER_SW);
 
     PCICR |= (1 << PCIE2);
-    PCMSK2 |= (1 << PCINT22) | (1 << PCINT23) | (1 << PCINT24);
+    PCMSK2 |= (1 << PCINT22) | (1 << PCINT23);
+    PCICR |= (1 << PCIE0);
+    PCMSK0 |= (1 << PCINT0);
 
     estado_anterior = ((PIND >> ENCODER_A) & 0x01) |
                       (((PIND >> ENCODER_B) & 0x01) << 1);
@@ -61,12 +60,13 @@ void encoder_menu(pid_ctrl_t *pid)
     static uint16_t contador_atualizacao = 0;
 
     /* Copia e zera os eventos da ISR sem perder atualizacoes concorrentes. */
+    uint8_t sreg = SREG;
     cli();
     passo = movimento;
     movimento = 0;
     botao = botao_pressionado;
     botao_pressionado = 0;
-    sei();
+    SREG = sreg;
 
     if (botao && !botao_anterior) {
         /* Um clique alterna entre selecionar o parametro e edita-lo. */
@@ -100,9 +100,6 @@ void encoder_menu(pid_ctrl_t *pid)
         contador_atualizacao = 0;
         encoder_exibir_menu(pid);
     }
-
-    if (encoder_le_botao()) {
-    }
 }
 
 ISR(PCINT2_vect)
@@ -122,8 +119,11 @@ ISR(PCINT2_vect)
         }
         estado_anterior = estado;
     }
+}
 
-    if (!(PIND & (1 << ENCODER_SW))) {
+ISR(PCINT0_vect)
+{
+    if (!(PINB & (1 << ENCODER_SW))) {
         botao_pressionado = 1;
     }
 }

@@ -2,15 +2,14 @@
 #define TIMER_H
 
 #include <stdint.h>
+#include "config.h"
 
-#ifndef F_CPU
-#define F_CPU 16000000UL
-#endif
+#define TIMER_TICK_MS CONFIG_TIMER_TICK_MS
+#define SPEED_SAMPLE_MS CONFIG_SPEED_SAMPLE_MS
+#define PID_PERIODO_MS CONFIG_PID_PERIODO_MS
+#define TELEMETRIA_PERIODO_MS CONFIG_TELEMETRIA_PERIODO_MS
 
-#define TIMER_TICK_MS 1U
-#define PID_PERIODO_MS 50U
-#define TELEMETRIA_PERIODO_MS 200U
-
+extern volatile uint8_t flag_speed_sample;
 extern volatile uint8_t flag_pid;
 extern volatile uint8_t flag_telemetria;
 

@@ -7,6 +7,7 @@
 
 #include "../include/timer.h"
 
+volatile uint8_t flag_speed_sample = 0;
 volatile uint8_t flag_pid = 0;
 volatile uint8_t flag_telemetria = 0;
 
@@ -41,11 +42,18 @@ uint32_t timer_millis(void)
 ISR(TIMER0_COMPA_vect)
 {
     static uint16_t contador_pid = 0;
+    static uint16_t contador_speed_sample = 0;
     static uint16_t contador_telemetria = 0;
 
     millis_contador++;
 
     /* As flags desacoplam os periodos das tarefas do loop principal. */
+    contador_speed_sample++;
+    if (contador_speed_sample >= SPEED_SAMPLE_MS) {
+        contador_speed_sample = 0;
+        flag_speed_sample = 1;
+    }
+
     contador_pid++;
     if (contador_pid >= PID_PERIODO_MS) {
         contador_pid = 0;

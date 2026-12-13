@@ -1,15 +1,15 @@
 #include "uart_link.h"
 
 bool uart_parse_telemetria(const String &linha, Telemetria &dados) {
-  // A linha serial usa T seguido por doze campos separados por virgula.
+  // A linha serial usa T seguido por onze campos separados por virgula.
   if (!linha.startsWith("T,")) {
     return false;
   }
 
-  String campos[12];
+  String campos[11];
   int inicio = 2;
 
-  for (int i = 0; i < 12; i++) {
+  for (int i = 0; i < 11; i++) {
     int fim = linha.indexOf(',', inicio);
     if (fim < 0) {
       fim = linha.length();
@@ -18,7 +18,7 @@ bool uart_parse_telemetria(const String &linha, Telemetria &dados) {
     inicio = fim + 1;
   }
 
-  dados.ldr = campos[0].toFloat();
+  dados.presenca = (uint8_t)(campos[0].toInt() != 0);
   dados.rpm = campos[1].toFloat();
   dados.setpoint = campos[2].toFloat();
   dados.erro = campos[3].toFloat();
@@ -28,8 +28,7 @@ bool uart_parse_telemetria(const String &linha, Telemetria &dados) {
   dados.kp = campos[7].toFloat();
   dados.ki = campos[8].toFloat();
   dados.kd = campos[9].toFloat();
-  dados.brancas = (uint16_t)campos[10].toInt();
-  dados.pretas = (uint16_t)campos[11].toInt();
+  dados.pecas = (uint16_t)campos[10].toInt();
 
   return true;
 }

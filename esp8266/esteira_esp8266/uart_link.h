@@ -4,7 +4,7 @@
 #include <Arduino.h>
 
 struct Telemetria {
-  float ldr;
+  uint8_t presenca;
   float rpm;
   float setpoint;
   float erro;
@@ -14,8 +14,7 @@ struct Telemetria {
   float kp;
   float ki;
   float kd;
-  uint16_t brancas;
-  uint16_t pretas;
+  uint16_t pecas;
 };
 
 /* Interpreta uma linha de telemetria T,... e preenche os campos de dados. */

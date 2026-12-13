@@ -1,9 +1,10 @@
 #include "../include/pid.h"
+#include "../include/config.h"
 
 void pid_init(pid_ctrl_t *c, float kp, float ki, float kd)
 {
-    c->saida_min = -255.0f;
-    c->saida_max = 255.0f;
+    c->saida_min = CONFIG_PID_SAIDA_MIN;
+    c->saida_max = CONFIG_PID_SAIDA_MAX;
     pid_reset(c);
     pid_set_constantes(c, kp, ki, kd);
 }
