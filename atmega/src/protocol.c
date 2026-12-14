@@ -5,7 +5,7 @@
 #include "../include/uart.h"
 #include "../include/sorter.h"
 
-#define PROTOCOL_BUFFER_TAMANHO 32U
+#define PROTOCOL_BUFFER_TAMANHO 48U
 
 static char linha_recebida[PROTOCOL_BUFFER_TAMANHO];
 static uint8_t linha_indice = 0;

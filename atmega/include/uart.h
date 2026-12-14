@@ -9,7 +9,7 @@
 
 /* Configura a UART assincrona em 8N1 na velocidade informada. */
 void uart_init(uint32_t baud);
-/* Envia um caractere; aguarda ate o registrador de transmissao estar livre. */
+/* Enfileira um caractere para envio; requer interrupcoes habilitadas (sei). */
 void uart_putchar(char caractere);
 /* Envia uma string terminada em NUL. */
 void uart_print(const char *texto);

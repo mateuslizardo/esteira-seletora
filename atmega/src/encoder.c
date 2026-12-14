@@ -4,6 +4,9 @@
 #include "../include/encoder.h"
 #include "../include/lcd.h"
 #include "../include/config.h"
+#include "../include/timer.h"
+
+#define ENCODER_ATUALIZACAO_LCD_MS 250UL
 
 #define ENCODER_A CONFIG_PIN_ENCODER_D6
 #define ENCODER_B CONFIG_PIN_ENCODER_D7
@@ -57,7 +60,7 @@ void encoder_menu(pid_ctrl_t *pid)
     int8_t passo;
     uint8_t botao;
     static uint8_t botao_anterior = 0;
-    static uint16_t contador_atualizacao = 0;
+    static uint32_t ultima_atualizacao = 0;
 
     /* Copia e zera os eventos da ISR sem perder atualizacoes concorrentes. */
     uint8_t sreg = SREG;
@@ -71,9 +74,6 @@ void encoder_menu(pid_ctrl_t *pid)
     if (botao && !botao_anterior) {
         /* Um clique alterna entre selecionar o parametro e edita-lo. */
         editando = !editando;
-        if (!editando) {
-            contador_atualizacao = 0;
-        }
     }
     botao_anterior = botao;
 
@@ -95,9 +95,9 @@ void encoder_menu(pid_ctrl_t *pid)
         }
     }
 
-    contador_atualizacao++;
-    if (contador_atualizacao >= 50 || passo != 0 || botao) {
-        contador_atualizacao = 0;
+    if (timer_millis() - ultima_atualizacao >= ENCODER_ATUALIZACAO_LCD_MS ||
+        passo != 0 || botao) {
+        ultima_atualizacao = timer_millis();
         encoder_exibir_menu(pid);
     }
 }

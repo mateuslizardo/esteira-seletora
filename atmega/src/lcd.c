@@ -4,16 +4,37 @@
 
 #include "../include/lcd.h"
 #include "../include/twi.h"
+#include "../include/timer.h"
 
 #define LCD_RS (1 << 0)
 #define LCD_ENABLE (1 << 2)
 #define LCD_BACKLIGHT (1 << 3)
+#define LCD_MAX_ERROS 10U
+#define LCD_NOVA_TENTATIVA_MS 2000UL
+
+/* Sem LCD, as escritas sao ignoradas e o restante do sistema segue rodando. */
+static uint8_t lcd_presente = 0;
+static uint8_t lcd_erros = 0;
+static uint32_t lcd_ultima_tentativa = 0;
+
+static void lcd_enviar(uint8_t dados)
+{
+    if (twi_escrever(LCD_ENDERECO_I2C, dados) == TWI_OK) {
+        lcd_erros = 0;
+    } else if (++lcd_erros >= LCD_MAX_ERROS) {
+        lcd_presente = 0;
+    }
+}
 
 static void lcd_pulso_enable(uint8_t dados)
 {
-    twi_escrever(LCD_ENDERECO_I2C, dados | LCD_ENABLE | LCD_BACKLIGHT);
+    if (!lcd_presente) {
+        return;
+    }
+
+    lcd_enviar(dados | LCD_ENABLE | LCD_BACKLIGHT);
     _delay_us(1);
-    twi_escrever(LCD_ENDERECO_I2C, dados & ~LCD_ENABLE | LCD_BACKLIGHT);
+    lcd_enviar((dados & ~LCD_ENABLE) | LCD_BACKLIGHT);
     _delay_us(50);
 }
 
@@ -38,6 +59,12 @@ void lcd_init(void)
     twi_init();
     _delay_ms(50);
 
+    lcd_erros = 0;
+    lcd_presente = twi_escrever(LCD_ENDERECO_I2C, LCD_BACKLIGHT) == TWI_OK;
+    if (!lcd_presente) {
+        return;
+    }
+
     lcd_escrever_nibble(0x03, 0);
     _delay_ms(5);
     lcd_escrever_nibble(0x03, 0);
@@ -53,6 +80,17 @@ void lcd_init(void)
 
 void lcd_limpar(void)
 {
+    if (!lcd_presente) {
+        /* Procura o LCD de tempos em tempos, caso ele seja conectado depois. */
+        if (timer_millis() - lcd_ultima_tentativa >= LCD_NOVA_TENTATIVA_MS) {
+            lcd_ultima_tentativa = timer_millis();
+            if (twi_escrever(LCD_ENDERECO_I2C, LCD_BACKLIGHT) == TWI_OK) {
+                lcd_init();
+            }
+        }
+        return;
+    }
+
     lcd_comando(0x01);
     _delay_ms(2);
 }
