@@ -9,6 +9,8 @@
 
 /* Inicializa o LCD I2C em modo de quatro bits. */
 void lcd_init(void);
+/* Retorna 1 se o LCD responde; se nao, tenta reencontra-lo a cada 2 s. */
+uint8_t lcd_verificar(void);
 /* Limpa o conteudo exibido no LCD. */
 void lcd_limpar(void);
 /* Posiciona o cursor na linha (0 ou 1) e coluna informadas. */

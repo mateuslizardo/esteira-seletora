@@ -90,16 +90,22 @@ void lcd_init(void)
     lcd_limpar();
 }
 
+uint8_t lcd_verificar(void)
+{
+    /* Procura o LCD de tempos em tempos, caso ele seja conectado depois. */
+    if (!lcd_presente &&
+        timer_millis() - lcd_ultima_tentativa >= LCD_NOVA_TENTATIVA_MS) {
+        lcd_ultima_tentativa = timer_millis();
+        if (lcd_procurar()) {
+            lcd_init();
+        }
+    }
+    return lcd_presente;
+}
+
 void lcd_limpar(void)
 {
     if (!lcd_presente) {
-        /* Procura o LCD de tempos em tempos, caso ele seja conectado depois. */
-        if (timer_millis() - lcd_ultima_tentativa >= LCD_NOVA_TENTATIVA_MS) {
-            lcd_ultima_tentativa = timer_millis();
-            if (lcd_procurar()) {
-                lcd_init();
-            }
-        }
         return;
     }
 

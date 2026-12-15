@@ -1,12 +1,14 @@
 #include <avr/io.h>
 #include <avr/interrupt.h>
+#include <stdlib.h>
 
 #include "../include/encoder.h"
 #include "../include/lcd.h"
 #include "../include/config.h"
 #include "../include/timer.h"
 
-#define ENCODER_ATUALIZACAO_LCD_MS 250UL
+/* Um dos quatro quadros por vez: a tela toda se renova a cada 240 ms. */
+#define ENCODER_ATUALIZACAO_LCD_MS 60UL
 
 #define ENCODER_A CONFIG_PIN_ENCODER_D6
 #define ENCODER_B CONFIG_PIN_ENCODER_D7
@@ -18,25 +20,65 @@ static uint8_t estado_anterior = 0;
 static uint8_t item_selecionado = 0;
 static uint8_t editando = 0;
 
-static void encoder_exibir_menu(pid_ctrl_t *pid)
+/* Escreve o valor em 5 colunas, reduzindo as casas decimais se for grande. */
+static void encoder_exibir_valor(float valor, uint8_t casas)
 {
-    lcd_limpar();
-    lcd_posicionar(0, 0);
+    char texto[12];
 
-    if (item_selecionado == 0) {
-        lcd_escrever_texto(editando ? ">Kp " : " Kp ");
-        lcd_escrever_float(pid->kp, 3);
-    } else if (item_selecionado == 1) {
-        lcd_escrever_texto(editando ? ">Ki " : " Ki ");
-        lcd_escrever_float(pid->ki, 3);
-    } else {
-        lcd_escrever_texto(editando ? ">Kd " : " Kd ");
-        lcd_escrever_float(pid->kd, 3);
+    if (valor > 99999.0f) {
+        valor = 99999.0f;
+    } else if (valor < -9999.0f) {
+        valor = -9999.0f;
+    }
+    /* O sinal negativo ocupa uma coluna. */
+    if (valor >= 999.5f || valor <= -99.95f) {
+        casas = 0;
+    } else if (valor >= 99.95f) {
+        casas = 1;
+    }
+    dtostrf(valor, 5, casas, texto);
+    lcd_escrever_texto(texto);
+}
+
+static void encoder_exibir_constante(uint8_t item, const char *nome, float valor)
+{
+    /* '>' marca o item selecionado; '*', o que esta sendo editado. */
+    char marca = ' ';
+
+    if (item == item_selecionado) {
+        marca = editando ? '*' : '>';
+    }
+    lcd_escrever_caractere(marca);
+    lcd_escrever_texto(nome);
+    encoder_exibir_valor(valor, 2);
+}
+
+/*
+ * Tela de 16x2 em quatro quadros de 8 colunas:
+ *   >Kp 5.00 Ki 2.00
+ *    Kd 0.00Err -1.5
+ * Escreve um quadro por chamada, para nao segurar o PID durante a tela toda.
+ */
+static void encoder_exibir_menu(const pid_ctrl_t *pid)
+{
+    static uint8_t quadro = 0;
+
+    if (!lcd_verificar()) {
+        return;
     }
 
-    lcd_posicionar(1, 0);
-    lcd_escrever_texto("Erro:");
-    lcd_escrever_float(pid->erro, 2);
+    lcd_posicionar(quadro >> 1, (quadro & 1) ? 8 : 0);
+    if (quadro == 0) {
+        encoder_exibir_constante(0, "Kp", pid->kp);
+    } else if (quadro == 1) {
+        encoder_exibir_constante(1, "Ki", pid->ki);
+    } else if (quadro == 2) {
+        encoder_exibir_constante(2, "Kd", pid->kd);
+    } else {
+        lcd_escrever_texto("Err");
+        encoder_exibir_valor(pid->erro, 1);
+    }
+    quadro = (quadro + 1) & 3;
 }
 
 void encoder_init(void)
@@ -95,8 +137,7 @@ void encoder_menu(pid_ctrl_t *pid)
         }
     }
 
-    if (timer_millis() - ultima_atualizacao >= ENCODER_ATUALIZACAO_LCD_MS ||
-        passo != 0 || botao) {
+    if (timer_millis() - ultima_atualizacao >= ENCODER_ATUALIZACAO_LCD_MS) {
         ultima_atualizacao = timer_millis();
         encoder_exibir_menu(pid);
     }
