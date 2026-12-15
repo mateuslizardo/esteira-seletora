@@ -40,6 +40,9 @@ const char *const NOMES[TOTAL_CAMPOS] = {"presenca", "rpm", "setpoint", "erro", 
                                          "d", "kp", "ki", "kd", "pecas"};
 const unsigned long PERIODO_RESUMO_MS = 2000;
 const unsigned long PERIODO_RECONEXAO_MS = 3000;
+const unsigned long PERIODO_REENVIO_MS = 400;
+const unsigned long SILENCIO_UNO_MS = 1000;
+const int MAX_ENVIOS = 25;
 
 SoftwareSerial unoSerial(UART_RX_PIN, UART_TX_PIN);
 WiFiClient wifiCliente;
@@ -82,6 +85,43 @@ void conectarMqtt() {
   }
 }
 
+/*
+ * O ajuste e repetido ate a telemetria mostrar que o Uno o aplicou. O envio
+ * ocorre logo depois de uma linha do Uno, no intervalo em que ele esta calado:
+ * a SoftwareSerial corrompe os bytes quando envia e recebe ao mesmo tempo.
+ */
+float alvo[4]; /* kp, ki, kd, setpoint */
+bool ajustePendente = false;
+int envios = 0;
+unsigned long ultimoEnvio = 0, ultimaLinhaUno = 0;
+
+void enviarAjuste() {
+  if (envios >= MAX_ENVIOS) {
+    ajustePendente = false;
+    Serial.println(">>> O Uno NAO confirmou o ajuste: confira o fio D6 -> D0 do Uno");
+    return;
+  }
+  char comando[64];
+  snprintf(comando, sizeof(comando), "SET,%.3f,%.3f,%.3f,%.3f",
+           alvo[0], alvo[1], alvo[2], alvo[3]);
+  /* O '\n' inicial separa o comando de qualquer ruido anterior. */
+  unoSerial.print('\n');
+  unoSerial.print(comando);
+  unoSerial.print('\n');
+  envios++;
+  ultimoEnvio = millis();
+  Serial.printf(">>> Painel -> Uno: %s (envio %d)\n", comando, envios);
+}
+
+void conferirAjuste() {
+  const int campos[4] = {7, 8, 9, 2}; /* posicoes de kp, ki, kd, setpoint em NOMES */
+  for (int i = 0; i < 4; i++) {
+    if (fabsf(valores[campos[i]] - alvo[i]) > 0.002f + alvo[i] * 1e-5f) return;
+  }
+  ajustePendente = false;
+  Serial.printf(">>> Ajuste confirmado pelo Uno apos %d envio(s)\n", envios);
+}
+
 /* Painel -> Uno */
 void aoReceberMqtt(char *topico, byte *dados, unsigned int total) {
   StaticJsonDocument<256> ajuste;
@@ -95,13 +135,13 @@ void aoReceberMqtt(char *topico, byte *dados, unsigned int total) {
     return;
   }
 
-  char comando[64];
-  snprintf(comando, sizeof(comando), "SET,%.3f,%.3f,%.3f,%.3f",
-           ajuste["kp"].as<float>(), ajuste["ki"].as<float>(),
-           ajuste["kd"].as<float>(), ajuste["setpoint"].as<float>());
-  unoSerial.print(comando);
-  unoSerial.print('\n');
-  Serial.printf(">>> Painel -> Uno: %s\n", comando);
+  alvo[0] = ajuste["kp"].as<float>();
+  alvo[1] = ajuste["ki"].as<float>();
+  alvo[2] = ajuste["kd"].as<float>();
+  alvo[3] = ajuste["setpoint"].as<float>();
+  ajustePendente = true;
+  envios = 0;
+  ultimoEnvio = millis() - PERIODO_REENVIO_MS; /* envia na proxima linha do Uno */
 }
 
 /* Exige exatamente os 11 campos numericos depois de "T,". */
@@ -138,11 +178,14 @@ void processarLinha() {
   } else if (strncmp(linha, "T,", 2) == 0 && interpretarTelemetria(linha)) {
     validas++;
     temTelemetria = true;
+    if (ajustePendente && envios > 0) conferirAjuste();
     if (mqtt.connected()) publicarTelemetria();
   } else {
     invalidas++;
     Serial.printf("Linha invalida do Uno: %s\n", linha);
   }
+  ultimaLinhaUno = millis();
+  if (ajustePendente && millis() - ultimoEnvio >= PERIODO_REENVIO_MS) enviarAjuste();
 }
 
 void receberUno() {
@@ -194,6 +237,12 @@ void loop() {
   } else if (ultimaReconexao == 0 || agora - ultimaReconexao >= PERIODO_RECONEXAO_MS) {
     ultimaReconexao = agora;
     conectarMqtt();
+  }
+
+  /* Sem telemetria chegando, envia assim mesmo. */
+  if (ajustePendente && agora - ultimaLinhaUno >= SILENCIO_UNO_MS &&
+      agora - ultimoEnvio >= SILENCIO_UNO_MS) {
+    enviarAjuste();
   }
 
   if (agora - ultimoResumo >= PERIODO_RESUMO_MS) {

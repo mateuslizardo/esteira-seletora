@@ -1,3 +1,4 @@
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -17,17 +18,13 @@ static void protocol_enviar_float(float valor)
     uart_print(buffer);
 }
 
-static float protocol_parser_float(const char *texto)
+/* Aceita somente um numero completo, finito e nao negativo. */
+static uint8_t protocol_parser_float(const char *texto, float *valor)
 {
     char *fim;
-    double valor;
 
-    valor = strtod(texto, &fim);
-    if (fim == texto) {
-        return 0.0f;
-    }
-
-    return (float)valor;
+    *valor = (float)strtod(texto, &fim);
+    return fim != texto && *fim == '\0' && isfinite(*valor) && *valor >= 0.0f;
 }
 
 void protocol_envia(const pid_ctrl_t *pid, float rpm, float setpoint)
@@ -69,6 +66,9 @@ void protocol_recebe(pid_ctrl_t *pid, float *setpoint)
     char *inicio;
     char *virgula;
     uint8_t campo;
+    uint8_t i;
+    uint8_t valido;
+    float valores[4];
 
     while ((caractere = uart_getchar()) >= 0) {
         if ((char)caractere == '\n' || (char)caractere == '\r') {
@@ -86,19 +86,18 @@ void protocol_recebe(pid_ctrl_t *pid, float *setpoint)
                     campo++;
                 }
 
-                /* Mantem compatibilidade com SET,Kp,Ki,Kd e aceita setpoint opcional. */
-                if (strcmp(campos[0], "SET") == 0 && (campo == 4 || campo == 5)) {
-                    pid_set_constantes(
-                        pid,
-                        protocol_parser_float(campos[1]),
-                        protocol_parser_float(campos[2]),
-                        protocol_parser_float(campos[3])
-                    );
+                /*
+                 * Mantem compatibilidade com SET,Kp,Ki,Kd e aceita setpoint opcional.
+                 * Um campo corrompido na serial descarta a linha inteira.
+                 */
+                valido = strcmp(campos[0], "SET") == 0 && campo >= 4;
+                for (i = 1; valido && i < campo; i++) {
+                    valido = protocol_parser_float(campos[i], &valores[i - 1]);
+                }
+                if (valido) {
+                    pid_set_constantes(pid, valores[0], valores[1], valores[2]);
                     if (campo == 5) {
-                        float novo_setpoint = protocol_parser_float(campos[4]);
-                        if (novo_setpoint >= 0.0f) {
-                            *setpoint = novo_setpoint;
-                        }
+                        *setpoint = valores[3];
                     }
                 }
             }

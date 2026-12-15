@@ -5,7 +5,6 @@ typedef struct {
     float kp;
     float ki;
     float kd;
-    float integral;
     float medida_ant;
     float erro;
     float p;

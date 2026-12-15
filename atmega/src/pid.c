@@ -11,7 +11,6 @@ void pid_init(pid_ctrl_t *c, float kp, float ki, float kd)
 
 void pid_reset(pid_ctrl_t *c)
 {
-    c->integral = 0.0f;
     c->medida_ant = 0.0f;
     c->erro = 0.0f;
     c->p = 0.0f;
@@ -30,6 +29,7 @@ float pid_atualiza(pid_ctrl_t *c, float setpoint, float medida, float dt)
 {
     float erro;
     float saida;
+    float i_anterior;
 
     if (dt <= 0.0f) {
         dt = 0.001f;
@@ -39,11 +39,23 @@ float pid_atualiza(pid_ctrl_t *c, float setpoint, float medida, float dt)
     c->erro = erro;
 
     c->p = c->kp * erro;
-    c->integral += erro * dt;
-    c->i = c->ki * c->integral;
+    /* Acumula ja multiplicado por Ki: mudar Ki nao da um salto na saida. */
+    i_anterior = c->i;
+    c->i = c->ki > 0.0f ? c->i + c->ki * erro * dt : 0.0f;
+    if (c->i > c->saida_max) {
+        c->i = c->saida_max;
+    } else if (c->i < c->saida_min) {
+        c->i = c->saida_min;
+    }
     /* Derivar a medida evita um salto derivativo quando o setpoint muda. */
     c->d = -c->kd * (medida - c->medida_ant) / dt;
     c->medida_ant = medida;
+
+    /* Setpoint zero desliga o motor na hora, sem esperar o integral baixar. */
+    if (setpoint <= 0.0f) {
+        c->i = 0.0f;
+        return c->saida_min;
+    }
 
     saida = c->p + c->i + c->d;
 
@@ -56,8 +68,9 @@ float pid_atualiza(pid_ctrl_t *c, float setpoint, float medida, float dt)
     /* Evita acumular integral quando ela empurra a saida contra o limite. */
     if ((saida == c->saida_max && erro > 0.0f) ||
         (saida == c->saida_min && erro < 0.0f)) {
-        c->integral -= erro * dt;
-        c->i = c->ki * c->integral;
+        if (c->ki > 0.0f) {
+            c->i = i_anterior;
+        }
     }
 
     return saida;
