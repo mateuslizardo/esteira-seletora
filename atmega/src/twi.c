@@ -1,9 +1,46 @@
 #include <avr/io.h>
+#include <util/delay.h>
 
 #include "../include/twi.h"
 
 /* Cerca de 1 ms a 16 MHz; um byte a 100 kHz leva menos de 0,1 ms. */
 #define TWI_TIMEOUT_CICLOS 2000U
+#define TWI_SDA (1 << PC4)
+#define TWI_SCL (1 << PC5)
+
+/*
+ * Libera o barramento e gera ate nove pulsos de clock para soltar um
+ * dispositivo que tenha ficado no meio de uma transferencia.
+ */
+static void twi_recuperar_barramento(void)
+{
+    uint8_t pulso;
+
+    TWCR = 0;
+    DDRC &= ~(TWI_SDA | TWI_SCL);
+    PORTC |= TWI_SDA | TWI_SCL;
+    _delay_us(5);
+
+    for (pulso = 0; pulso < 9 && !(PINC & TWI_SDA); pulso++) {
+        PORTC &= ~TWI_SCL;
+        DDRC |= TWI_SCL;
+        _delay_us(5);
+        DDRC &= ~TWI_SCL;
+        PORTC |= TWI_SCL;
+        _delay_us(5);
+    }
+
+    /* Gera STOP liberando SDA enquanto SCL esta alto. */
+    PORTC &= ~(TWI_SDA | TWI_SCL);
+    DDRC |= TWI_SDA | TWI_SCL;
+    _delay_us(5);
+    DDRC &= ~TWI_SCL;
+    PORTC |= TWI_SCL;
+    _delay_us(5);
+    DDRC &= ~TWI_SDA;
+    PORTC |= TWI_SDA;
+    _delay_us(5);
+}
 
 /* Espera o fim da operacao sem travar se o barramento nao responder. */
 static uint8_t twi_aguardar(void)
@@ -12,7 +49,7 @@ static uint8_t twi_aguardar(void)
 
     while (!(TWCR & (1 << TWINT))) {
         if (--restante == 0) {
-            TWCR = 0; /* Solta o barramento; a proxima escrita o reativa. */
+            TWCR = 0; /* O proximo twi_init recupera fisicamente o barramento. */
             return TWI_ERRO;
         }
     }
@@ -21,9 +58,7 @@ static uint8_t twi_aguardar(void)
 
 void twi_init(void)
 {
-    /* Pull-ups internos em SDA e SCL, caso faltem no modulo do LCD. */
-    DDRC &= ~((1 << PC4) | (1 << PC5));
-    PORTC |= (1 << PC4) | (1 << PC5);
+    twi_recuperar_barramento();
 
     TWSR = 0;
     TWBR = 72;
