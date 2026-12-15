@@ -7,8 +7,9 @@
 #define PWM_MOTOR_DIRECAO_1 (1 << PD4)
 #define PWM_MOTOR_DIRECAO_2 (1 << PD5)
 
-#define SERVO_MIN_US 1000U
-#define SERVO_MAX_US 2000U
+/* Faixa completa de um micro servo comum (SG90): 0 a 180 graus. */
+#define SERVO_MIN_US 500U
+#define SERVO_MAX_US 2500U
 #define SERVO_PERIODO_US 20000U
 
 void pwm_init(void)
@@ -78,7 +79,7 @@ void pwm_servo_set(uint8_t angulo)
         angulo = 180;
     }
 
-    /* Converte o angulo em pulso de 1-2 ms dentro do periodo de 20 ms. */
+    /* Converte o angulo em pulso de 0,5-2,5 ms dentro do periodo de 20 ms. */
     pulso_us = SERVO_MIN_US;
     pulso_us += ((uint32_t)angulo * (SERVO_MAX_US - SERVO_MIN_US)) / 180U;
 

@@ -3,7 +3,9 @@
 
 #include <stdint.h>
 
+/* Enderecos usuais dos modulos PCF8574 e PCF8574A. */
 #define LCD_ENDERECO_I2C 0x27
+#define LCD_ENDERECO_I2C_ALTERNATIVO 0x3F
 
 /* Inicializa o LCD I2C em modo de quatro bits. */
 void lcd_init(void);

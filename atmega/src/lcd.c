@@ -14,12 +14,24 @@
 
 /* Sem LCD, as escritas sao ignoradas e o restante do sistema segue rodando. */
 static uint8_t lcd_presente = 0;
+static uint8_t lcd_endereco = LCD_ENDERECO_I2C;
 static uint8_t lcd_erros = 0;
 static uint32_t lcd_ultima_tentativa = 0;
 
+/* Testa os dois enderecos usuais e guarda o que responder. */
+static uint8_t lcd_procurar(void)
+{
+    lcd_endereco = LCD_ENDERECO_I2C;
+    if (twi_escrever(lcd_endereco, LCD_BACKLIGHT) == TWI_OK) {
+        return 1;
+    }
+    lcd_endereco = LCD_ENDERECO_I2C_ALTERNATIVO;
+    return twi_escrever(lcd_endereco, LCD_BACKLIGHT) == TWI_OK;
+}
+
 static void lcd_enviar(uint8_t dados)
 {
-    if (twi_escrever(LCD_ENDERECO_I2C, dados) == TWI_OK) {
+    if (twi_escrever(lcd_endereco, dados) == TWI_OK) {
         lcd_erros = 0;
     } else if (++lcd_erros >= LCD_MAX_ERROS) {
         lcd_presente = 0;
@@ -60,7 +72,7 @@ void lcd_init(void)
     _delay_ms(50);
 
     lcd_erros = 0;
-    lcd_presente = twi_escrever(LCD_ENDERECO_I2C, LCD_BACKLIGHT) == TWI_OK;
+    lcd_presente = lcd_procurar();
     if (!lcd_presente) {
         return;
     }
@@ -84,7 +96,7 @@ void lcd_limpar(void)
         /* Procura o LCD de tempos em tempos, caso ele seja conectado depois. */
         if (timer_millis() - lcd_ultima_tentativa >= LCD_NOVA_TENTATIVA_MS) {
             lcd_ultima_tentativa = timer_millis();
-            if (twi_escrever(LCD_ENDERECO_I2C, LCD_BACKLIGHT) == TWI_OK) {
+            if (lcd_procurar()) {
                 lcd_init();
             }
         }

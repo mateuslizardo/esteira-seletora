@@ -21,6 +21,10 @@ static uint8_t twi_aguardar(void)
 
 void twi_init(void)
 {
+    /* Pull-ups internos em SDA e SCL, caso faltem no modulo do LCD. */
+    DDRC &= ~((1 << PC4) | (1 << PC5));
+    PORTC |= (1 << PC4) | (1 << PC5);
+
     TWSR = 0;
     TWBR = 72;
     TWCR = (1 << TWEN);
@@ -28,6 +32,12 @@ void twi_init(void)
 
 uint8_t twi_escrever(uint8_t endereco, uint8_t dado)
 {
+    uint16_t restante = TWI_TIMEOUT_CICLOS;
+
+    /* Um START antes do fim do STOP anterior faria a escrita falhar. */
+    while ((TWCR & (1 << TWSTO)) && --restante) {
+    }
+
     /* Envia START, endereco com bit de escrita e um byte ao dispositivo I2C. */
     TWCR = (1 << TWINT) | (1 << TWSTA) | (1 << TWEN);
     if (twi_aguardar() != TWI_OK) {

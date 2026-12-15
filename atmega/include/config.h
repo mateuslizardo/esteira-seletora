@@ -59,6 +59,7 @@
 /* Acionamento do servo apos deteccao de presenca */
 #define CONFIG_SORTER_DELAY_MS 100U
 #define CONFIG_SORTER_DURACAO_SERVO_MS 500U
-#define CONFIG_SORTER_SERVO_PUSH_ANGLE 45U
+/* Repouso em 90 graus; 23 desloca o braco cerca de 67 graus. */
+#define CONFIG_SORTER_SERVO_PUSH_ANGLE 23U
 
 #endif
