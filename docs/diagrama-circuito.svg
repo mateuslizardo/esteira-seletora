@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1080" viewBox="0 0 1500 1080" role="img" aria-labelledby="title desc">
+  <title id="title">Esquema de ligações da esteira seletora</title>
+  <desc id="desc">Diagrama esquemático com o ATmega328P ao centro, sensores, encoder, LCD I2C, ponte H, motor, servo, ESP8266 e alimentações.</desc>
+  <defs>
+    <style>
+      text{font-family:Arial,Helvetica,sans-serif;fill:#172033}.title{font-size:30px;font-weight:700}.sub{font-size:15px;fill:#475569}.head{font-size:19px;font-weight:700}.body{font-size:14px}.pin{font-family:monospace;font-size:13px;font-weight:700}.small{font-size:12px;fill:#475569}.tiny{font-size:11px;fill:#475569}.card{fill:#fff;stroke:#94a3b8;stroke-width:1.6;rx:12}.core{fill:#eaf1ff;stroke:#4169a1;stroke-width:2.5;rx:18}.supply{fill:#fff9e9;stroke:#d6a53a;stroke-width:1.7;rx:12}.cloud{fill:#f4f0ff;stroke:#8b6bc2;stroke-width:1.5;rx:12}.wire{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.digital{stroke:#2563eb}.analog{stroke:#d97706}.i2c{stroke:#7c3aed}.pwm{stroke:#0891b2}.uart{stroke:#ea580c}.gnd{stroke:#475569}.power{stroke:#dc2626}.divider{stroke:#dbe3ee;stroke-width:1}.dash{stroke-dasharray:8 6}
+    </style>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#64748b"/></marker>
+  </defs>
+  <rect width="1500" height="1080" fill="#f8fafc"/>
+  <text x="40" y="48" class="title">Diagrama de ligações — esteira seletora</text>
+  <text x="40" y="76" class="sub">Esquema funcional de interligação • ATmega328P a 5 V / 16 MHz (Uno/Nano ou equivalente)</text>
+
+  <g transform="translate(40 104)">
+    <path d="M0 0h32" class="wire analog"/><text x="40" y="4" class="small">analógico</text>
+    <path d="M125 0h32" class="wire digital"/><text x="165" y="4" class="small">digital</text>
+    <path d="M242 0h32" class="wire i2c"/><text x="282" y="4" class="small">I²C</text>
+    <path d="M350 0h32" class="wire pwm"/><text x="390" y="4" class="small">PWM / motor</text>
+    <path d="M505 0h32" class="wire uart"/><text x="545" y="4" class="small">UART</text>
+    <path d="M635 0h32" class="wire power"/><text x="675" y="4" class="small">+V</text>
+    <path d="M730 0h32" class="wire gnd"/><text x="770" y="4" class="small">GND comum</text>
+  </g>
+
+  <!-- Sinal wiring behind components -->
+  <path d="M340 270H420V306H490" class="wire analog"/>
+  <path d="M340 398H435V360H490" class="wire digital"/>
+  <path d="M340 537H450V415H490" class="wire digital"/>
+  <path d="M340 566H460V435H490" class="wire digital"/>
+  <path d="M340 595H470V455H490" class="wire digital"/>
+  <path d="M340 701H425V505H490" class="wire i2c"/>
+  <path d="M340 730H440V525H490" class="wire i2c"/>
+  <path d="M1010 310H1060" class="wire pwm"/>
+  <path d="M1010 365H1060" class="wire digital"/>
+  <path d="M1010 385H1040V392H1060" class="wire digital"/>
+  <path d="M1010 480H1060" class="wire pwm"/>
+  <path d="M1010 610H1040V665H1060" class="wire uart"/>
+  <path d="M1060 694H1025V635H1010" class="wire uart"/>
+
+  <!-- Left side modules -->
+  <rect x="40" y="220" width="300" height="105" class="card"/>
+  <rect x="40" y="220" width="8" height="105" fill="#d97706" rx="4"/>
+  <text x="62" y="249" class="head">AS5600</text>
+  <text x="62" y="274" class="body">Sensor de velocidade do eixo</text>
+  <text x="62" y="299" class="pin">OUT / AO → A1</text>
+  <text x="62" y="317" class="tiny">VCC conforme o módulo • GND comum</text>
+
+  <rect x="40" y="350" width="300" height="105" class="card"/>
+  <rect x="40" y="350" width="8" height="105" fill="#2563eb" rx="4"/>
+  <text x="62" y="379" class="head">HW-201</text>
+  <text x="62" y="404" class="body">Detecção de presença</text>
+  <text x="62" y="429" class="pin">DO / OUT → D2</text>
+  <text x="62" y="447" class="tiny">VCC 5 V • saída ativa em nível baixo</text>
+
+  <rect x="40" y="485" width="300" height="140" class="card"/>
+  <rect x="40" y="485" width="8" height="140" fill="#2563eb" rx="4"/>
+  <text x="62" y="514" class="head">Encoder KY-040</text>
+  <text x="62" y="544" class="pin">CLK → D6</text>
+  <text x="62" y="568" class="pin">DT → D7</text>
+  <text x="62" y="592" class="pin">SW → D8</text>
+  <text x="62" y="615" class="tiny">+ → 5 V • GND → GND</text>
+
+  <rect x="40" y="655" width="300" height="115" class="card"/>
+  <rect x="40" y="655" width="8" height="115" fill="#7c3aed" rx="4"/>
+  <text x="62" y="684" class="head">LCD 1602 + adaptador I²C</text>
+  <text x="62" y="714" class="pin">SDA → A4 • SCL → A5</text>
+  <text x="62" y="739" class="body">VCC → 5 V • GND → GND</text>
+  <text x="62" y="759" class="tiny">Endereço usual: 0x27 ou 0x3F</text>
+
+  <!-- Core/controller -->
+  <rect x="490" y="200" width="520" height="585" class="core"/>
+  <text x="530" y="243" class="head">ATmega328P / Arduino Uno-Nano</text>
+  <text x="530" y="269" class="sub">Controle, leitura de sensores e interface</text>
+  <line x1="520" y1="286" x2="980" y2="286" class="divider"/>
+  <text x="530" y="315" class="pin">A1</text><text x="610" y="315" class="body">Entrada analógica AS5600</text>
+  <text x="530" y="360" class="pin">D2</text><text x="610" y="360" class="body">Interrupção do HW-201</text>
+  <text x="530" y="415" class="pin">D6 / D7 / D8</text><text x="670" y="415" class="body">Encoder CLK / DT / SW</text>
+  <text x="530" y="505" class="pin">A4 / A5</text><text x="630" y="505" class="body">I²C SDA / SCL do LCD</text>
+  <text x="530" y="550" class="pin">D12</text><text x="610" y="550" class="body">LED indicador (com resistor)</text>
+  <line x1="520" y1="575" x2="980" y2="575" class="divider"/>
+  <text x="530" y="609" class="head">Saídas e comunicação</text>
+  <text x="530" y="640" class="pin">D11</text><text x="610" y="640" class="body">PWM para ENA da ponte H</text>
+  <text x="530" y="675" class="pin">D4 / D5</text><text x="630" y="675" class="body">IN1 / IN2 da ponte H</text>
+  <text x="530" y="710" class="pin">D9</text><text x="610" y="710" class="body">Sinal PWM do servo</text>
+  <text x="530" y="745" class="pin">D1 TX / D0 RX</text><text x="680" y="745" class="body">UART 9600 baud</text>
+  <text x="530" y="770" class="tiny">Alimentação lógica 5 V • GND conectado ao terra comum</text>
+
+  <!-- Right side modules -->
+  <rect x="1060" y="245" width="400" height="205" class="card"/>
+  <rect x="1060" y="245" width="8" height="205" fill="#0891b2" rx="4"/>
+  <text x="1082" y="275" class="head">L298N + motor DC</text>
+  <text x="1082" y="310" class="pin">ENA ← D11 (PWM)</text>
+  <text x="1082" y="337" class="pin">IN1 ← D4 • IN2 ← D5</text>
+  <text x="1082" y="365" class="body">OUT1 / OUT2 → terminais do motor</text>
+  <text x="1082" y="393" class="body">Vs / +Vmotor → fonte do motor</text>
+  <text x="1082" y="421" class="body">GND → terra comum</text>
+  <text x="1082" y="441" class="tiny">Verifique jumpers e regulador do módulo antes de ligar.</text>
+
+  <rect x="1060" y="470" width="400" height="95" class="card"/>
+  <rect x="1060" y="470" width="8" height="95" fill="#0891b2" rx="4"/>
+  <text x="1082" y="499" class="head">Servo seletor</text>
+  <text x="1082" y="526" class="pin">SINAL ← D9 • V+ → fonte externa regulada</text>
+  <text x="1082" y="550" class="body">GND → terra comum</text>
+
+  <rect x="1060" y="590" width="400" height="185" class="card"/>
+  <rect x="1060" y="590" width="8" height="185" fill="#ea580c" rx="4"/>
+  <text x="1082" y="619" class="head">ESP8266 NodeMCU</text>
+  <text x="1082" y="649" class="pin">ATmega D1 TX → RX (por conversor 5→3,3 V)</text>
+  <text x="1082" y="679" class="pin">TX → ATmega D0 RX</text>
+  <text x="1082" y="709" class="body">GND comum • alimente a placa pela entrada adequada</text>
+  <text x="1082" y="738" class="small">Wi-Fi → broker MQTT → Node-RED → dashboard</text>
+  <text x="1082" y="760" class="tiny">A comunicação com serviços é sem fio / rede, não cabeamento físico.</text>
+
+  <!-- Power blocks -->
+  <rect x="40" y="825" width="450" height="160" class="supply"/>
+  <text x="64" y="858" class="head">Fonte de lógica regulada</text>
+  <text x="64" y="890" class="body">5 V → ATmega e módulos compatíveis</text>
+  <text x="64" y="918" class="body">Alimente sensores, encoder e LCD conforme as especificações.</text>
+  <text x="64" y="950" class="body">Não exceda a capacidade da placa/fonte.</text>
+
+  <rect x="525" y="825" width="450" height="160" class="supply"/>
+  <text x="549" y="858" class="head">Fontes externas para atuadores</text>
+  <text x="549" y="890" class="body">Motor: fonte compatível ligada à entrada Vs do L298N.</text>
+  <text x="549" y="918" class="body">Servo: fonte regulada dimensionada para o pico de corrente.</text>
+  <text x="549" y="950" class="body">Não alimentar motor/servo pelo pino 5 V do ATmega.</text>
+
+  <rect x="1010" y="825" width="450" height="160" class="supply"/>
+  <text x="1034" y="858" class="head">Referência elétrica e segurança</text>
+  <text x="1034" y="890" class="body">Una GND do ATmega, fontes, L298N, servo e ESP8266.</text>
+  <text x="1034" y="918" class="body">Não conduza corrente do motor/servo pelas trilhas da placa.</text>
+  <text x="1034" y="950" class="body">Confira polaridade e tensão antes de conectar.</text>
+
+  <line x1="40" y1="1015" x2="1460" y2="1015" class="divider"/>
+  <text x="40" y="1043" class="small">Esquema funcional; confirme a pinagem e os limites elétricos dos módulos específicos usados no protótipo.</text>
+  <text x="1460" y="1043" text-anchor="end" class="small">Projeto Esteira Seletora</text>
+</svg>
