@@ -29,12 +29,12 @@
   <path d="M340 595H470V455H490" class="wire digital"/>
   <path d="M340 701H425V505H490" class="wire i2c"/>
   <path d="M340 730H440V525H490" class="wire i2c"/>
-  <path d="M1010 310H1060" class="wire pwm"/>
-  <path d="M1010 365H1060" class="wire digital"/>
-  <path d="M1010 385H1040V392H1060" class="wire digital"/>
-  <path d="M1010 480H1060" class="wire pwm"/>
-  <path d="M1010 610H1040V665H1060" class="wire uart"/>
-  <path d="M1060 694H1025V635H1010" class="wire uart"/>
+  <path d="M1010 640H1030V310H1060" class="wire pwm"/>
+  <path d="M1010 675H1040V337H1060" class="wire digital"/>
+  <path d="M1010 675H1050V392H1060" class="wire digital"/>
+  <path d="M1010 710H1055V526H1060" class="wire pwm"/>
+  <path d="M1010 745H1030V649H1060" class="wire uart"/>
+  <path d="M1060 679H1045V765H1010" class="wire uart"/>
 
   <!-- Left side modules -->
   <rect x="40" y="220" width="300" height="105" class="card"/>
