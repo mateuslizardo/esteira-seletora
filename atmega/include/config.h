@@ -22,6 +22,8 @@
 /* Use a reducao mecanica quando o AS5600 estiver no eixo do motor, antes da caixa. */
 #define CONFIG_AS5600_REDUCAO 1.0f
 #define CONFIG_RPM_SETPOINT_INICIAL 0.0f
+/* Maior setpoint que o encoder permite escolher. */
+#define CONFIG_RPM_SETPOINT_MAX 500.0f
 
 /* Encoder rotativo */
 #define CONFIG_PIN_ENCODER_D6 PD6

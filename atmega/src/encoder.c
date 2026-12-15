@@ -10,15 +10,23 @@
 /* Um dos quatro quadros por vez: a tela toda se renova a cada 240 ms. */
 #define ENCODER_ATUALIZACAO_LCD_MS 60UL
 
+#define ENCODER_DEBOUNCE_MS 30UL
+#define ENCODER_PRESS_LONGO_MS 800UL
+
+#define BOTAO_NADA 0
+#define BOTAO_CLIQUE 1
+#define BOTAO_LONGO 2
+
 #define ENCODER_A CONFIG_PIN_ENCODER_D6
 #define ENCODER_B CONFIG_PIN_ENCODER_D7
 #define ENCODER_SW CONFIG_PIN_ENCODER_D8
 
 static volatile int8_t movimento = 0;
-static volatile uint8_t botao_pressionado = 0;
 static uint8_t estado_anterior = 0;
 static uint8_t item_selecionado = 0;
 static uint8_t editando = 0;
+static uint8_t tela_setpoint = 0;
+static uint8_t quadro = 0;
 
 /* Escreve o valor em 5 colunas, reduzindo as casas decimais se for grande. */
 static void encoder_exibir_valor(float valor, uint8_t casas)
@@ -57,18 +65,27 @@ static void encoder_exibir_constante(uint8_t item, const char *nome, float valor
  * Tela de 16x2 em quatro quadros de 8 colunas:
  *   >Kp 5.00 Ki 2.00
  *    Kd 0.00Err -1.5
+ * Na tela do setpoint:
+ *   Alvo RPM   30.0
+ *   RPM real   29.5
  * Escreve um quadro por chamada, para nao segurar o PID durante a tela toda.
  */
-static void encoder_exibir_menu(const pid_ctrl_t *pid)
+static void encoder_exibir_menu(const pid_ctrl_t *pid, float setpoint, float rpm)
 {
-    static uint8_t quadro = 0;
-
     if (!lcd_verificar()) {
         return;
     }
 
     lcd_posicionar(quadro >> 1, (quadro & 1) ? 8 : 0);
-    if (quadro == 0) {
+    if (tela_setpoint) {
+        if (quadro & 1) {
+            lcd_escrever_texto("  ");
+            encoder_exibir_valor(quadro == 1 ? setpoint : rpm, 1);
+            lcd_escrever_caractere(' ');
+        } else {
+            lcd_escrever_texto(quadro == 0 ? "Alvo RPM" : "RPM real");
+        }
+    } else if (quadro == 0) {
         encoder_exibir_constante(0, "Kp", pid->kp);
     } else if (quadro == 1) {
         encoder_exibir_constante(1, "Ki", pid->ki);
@@ -90,18 +107,52 @@ void encoder_init(void)
 
     PCICR |= (1 << PCIE2);
     PCMSK2 |= (1 << PCINT22) | (1 << PCINT23);
-    PCICR |= (1 << PCIE0);
-    PCMSK0 |= (1 << PCINT0);
 
     estado_anterior = ((PIND >> ENCODER_A) & 0x01) |
                       (((PIND >> ENCODER_B) & 0x01) << 1);
 }
 
-void encoder_menu(pid_ctrl_t *pid)
+/*
+ * Le o botao: clique ao soltar, longo assim que completa o tempo. So aceita um
+ * nivel que fique estavel, para ignorar picos de ruido do motor.
+ */
+static uint8_t encoder_ler_botao(void)
+{
+    static uint8_t ultima_leitura = 0;
+    static uint8_t pressionado = 0;
+    static uint8_t longo_avisado = 0;
+    static uint32_t inicio = 0;
+    uint32_t agora = timer_millis();
+    uint8_t leitura = !(PINB & (1 << ENCODER_SW));
+
+    if (leitura != ultima_leitura) {
+        ultima_leitura = leitura;
+        inicio = agora;
+        return BOTAO_NADA;
+    }
+    if (agora - inicio < ENCODER_DEBOUNCE_MS) {
+        return BOTAO_NADA;
+    }
+
+    if (leitura != pressionado) {
+        pressionado = leitura;
+        if (pressionado) {
+            longo_avisado = 0;
+        } else if (!longo_avisado) {
+            return BOTAO_CLIQUE;
+        }
+    } else if (pressionado && !longo_avisado &&
+               agora - inicio >= ENCODER_PRESS_LONGO_MS) {
+        longo_avisado = 1;
+        return BOTAO_LONGO;
+    }
+    return BOTAO_NADA;
+}
+
+void encoder_menu(pid_ctrl_t *pid, float *setpoint, float rpm)
 {
     int8_t passo;
     uint8_t botao;
-    static uint8_t botao_anterior = 0;
     static uint32_t ultima_atualizacao = 0;
 
     /* Copia e zera os eventos da ISR sem perder atualizacoes concorrentes. */
@@ -109,18 +160,25 @@ void encoder_menu(pid_ctrl_t *pid)
     cli();
     passo = movimento;
     movimento = 0;
-    botao = botao_pressionado;
-    botao_pressionado = 0;
     SREG = sreg;
+    botao = encoder_ler_botao();
 
-    if (botao && !botao_anterior) {
+    if (botao == BOTAO_LONGO || (botao == BOTAO_CLIQUE && tela_setpoint)) {
+        /* Press longo abre ou fecha a tela do setpoint; um clique tambem fecha. */
+        tela_setpoint = !tela_setpoint;
+        editando = 0;
+        quadro = 0;
+    } else if (botao == BOTAO_CLIQUE) {
         /* Um clique alterna entre selecionar o parametro e edita-lo. */
         editando = !editando;
     }
-    botao_anterior = botao;
 
     if (passo != 0) {
-        if (!editando) {
+        if (tela_setpoint) {
+            *setpoint += passo * 1.0f;
+            if (*setpoint < 0.0f) *setpoint = 0.0f;
+            if (*setpoint > CONFIG_RPM_SETPOINT_MAX) *setpoint = CONFIG_RPM_SETPOINT_MAX;
+        } else if (!editando) {
             item_selecionado += passo;
             if (item_selecionado > 2) {
                 item_selecionado = passo < 0 ? 0 : 2;
@@ -139,7 +197,7 @@ void encoder_menu(pid_ctrl_t *pid)
 
     if (timer_millis() - ultima_atualizacao >= ENCODER_ATUALIZACAO_LCD_MS) {
         ultima_atualizacao = timer_millis();
-        encoder_exibir_menu(pid);
+        encoder_exibir_menu(pid, *setpoint, rpm);
     }
 }
 
@@ -159,12 +217,5 @@ ISR(PCINT2_vect)
             movimento--;
         }
         estado_anterior = estado;
-    }
-}
-
-ISR(PCINT0_vect)
-{
-    if (!(PINB & (1 << ENCODER_SW))) {
-        botao_pressionado = 1;
     }
 }

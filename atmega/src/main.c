@@ -46,7 +46,7 @@ int main(void)
             protocol_envia(&pid, rpm, setpoint);
         }
         protocol_recebe(&pid, &setpoint);
-        encoder_menu(&pid);                   /* LCD e encoder */
+        encoder_menu(&pid, &setpoint, rpm);                   /* LCD e encoder */
         sorter_atualiza();                    /* HW-201 + servo */
     }
 }
