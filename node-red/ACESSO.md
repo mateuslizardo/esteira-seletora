@@ -15,10 +15,10 @@ Ambiente temporário do projeto acadêmico. Criado em 14/12/2026.
 | Senha do editor | `esteira` |
 | Painel (sem senha) | http://35.255.119.31:1880/dashboard |
 
-## `config.h` do ESP
+## Configuração do ESP
 
-Arquivo: `esp8266/esteira_esp8266/config.h` (ignorado pelo Git). Falta preencher só o Wi-Fi,
-que deve ser de 2,4 GHz, com nome e senha comuns (eduroam não funciona).
+No início de `esp8266/esteira_esp8266/esteira_esp8266.ino`. O Wi-Fi, no mesmo bloco, deve ser
+de 2,4 GHz, com nome e senha comuns (eduroam não funciona).
 
 ```c
 #define MQTT_HOST "35.255.119.31"
