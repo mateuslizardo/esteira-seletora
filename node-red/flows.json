@@ -8,14 +8,6 @@
         "env": []
     },
     {
-        "id": "9c1d32176e27c9ac",
-        "type": "tab",
-        "label": "Simulador ESP",
-        "disabled": false,
-        "info": "ESP8266 falso para testes. DESATIVE esta aba ao usar a placa real.",
-        "env": []
-    },
-    {
         "id": "5544e76f9a0a4f29",
         "type": "mqtt-broker",
         "name": "Mosquitto local",
@@ -797,100 +789,6 @@
         "valueType": "msg",
         "x": 610,
         "y": 400,
-        "wires": []
-    },
-    {
-        "id": "065ff516768d53d6",
-        "type": "comment",
-        "z": "9c1d32176e27c9ac",
-        "name": "DESATIVE esta aba ao ligar o ESP8266 real",
-        "info": "Duplo clique na aba > Enabled > Deploy.",
-        "x": 220,
-        "y": 40,
-        "wires": []
-    },
-    {
-        "id": "45f63385017cb420",
-        "type": "inject",
-        "z": "9c1d32176e27c9ac",
-        "name": "A cada 200 ms",
-        "props": [
-            {
-                "p": "payload"
-            }
-        ],
-        "repeat": "0.2",
-        "crontab": "",
-        "once": true,
-        "onceDelay": "1",
-        "topic": "",
-        "payload": "",
-        "payloadType": "date",
-        "x": 150,
-        "y": 100,
-        "wires": [
-            [
-                "94c6ed560bc136e8"
-            ]
-        ]
-    },
-    {
-        "id": "7fda84b73abdedf1",
-        "type": "mqtt in",
-        "z": "9c1d32176e27c9ac",
-        "name": "",
-        "topic": "esteira/ajuste",
-        "qos": "1",
-        "datatype": "json",
-        "broker": "5544e76f9a0a4f29",
-        "nl": false,
-        "rap": true,
-        "rh": 0,
-        "inputs": 0,
-        "x": 130,
-        "y": 160,
-        "wires": [
-            [
-                "94c6ed560bc136e8"
-            ]
-        ]
-    },
-    {
-        "id": "94c6ed560bc136e8",
-        "type": "function",
-        "z": "9c1d32176e27c9ac",
-        "name": "ESP + ATmega + motor",
-        "func": "const s = context.get(\"s\") || { kp: 1, ki: 0.1, kd: 0, setpoint: 0, rpm: 0, ant: 0, integral: 0, pecas: 0, n: 0 };\nif (msg.topic === \"esteira/ajuste\") {\n  for (const c of [\"kp\", \"ki\", \"kd\", \"setpoint\"]) s[c] = Number(msg.payload[c] ?? s[c]);\n  context.set(\"s\", s);\n  return null;\n}\nconst dt = 0.05;\nlet erro, p, i, d;\nfor (let k = 0; k < 4; k++) {            // 4 x 50 ms = 200 ms, como no ATmega\n  erro = s.setpoint - s.rpm;\n  p = s.kp * erro;\n  s.integral += erro * dt;\n  i = s.ki * s.integral;\n  d = -s.kd * (s.rpm - s.ant) / dt;\n  s.ant = s.rpm;\n  const u = Math.min(255, Math.max(0, p + i + d));\n  if ((u === 255 && erro > 0) || (u === 0 && erro < 0)) s.integral -= erro * dt;\n  s.rpm += (u * 200 / 255 - s.rpm) * dt / 0.5;   // motor fictício\n}\ns.n++;\nconst presenca = s.rpm > 5 && s.n % 25 === 0 ? 1 : 0;\ns.pecas += presenca;\ncontext.set(\"s\", s);\nconst r = x => Number(x.toFixed(3));\nreturn { payload: { presenca, rpm: r(s.rpm), setpoint: s.setpoint, erro: r(erro), p: r(p), i: r(i), d: r(d),\n  kp: s.kp, ki: s.ki, kd: s.kd, pecas: s.pecas } };",
-        "outputs": 1,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 380,
-        "y": 120,
-        "wires": [
-            [
-                "6dc03ab4c76e5775"
-            ]
-        ]
-    },
-    {
-        "id": "6dc03ab4c76e5775",
-        "type": "mqtt out",
-        "z": "9c1d32176e27c9ac",
-        "name": "",
-        "topic": "esteira/telemetria",
-        "qos": "0",
-        "retain": "false",
-        "respTopic": "",
-        "contentType": "",
-        "userProps": "",
-        "correl": "",
-        "expiry": "",
-        "broker": "5544e76f9a0a4f29",
-        "x": 620,
-        "y": 120,
         "wires": []
     }
 ]
